@@ -57,14 +57,14 @@ func (m *TokenMaker) CreateToken(userID int64, role string, duration time.Durati
 
 func (m *TokenMaker) VerifyToken(token string) (*Payload, error) {
 	parts := strings.Split(token, ".")
-	if len(parts) != 5 || parts[0] != "v4" || parts[1] != "local" {
+	if len(parts) != 4 || parts[0] != "v4" || parts[1] != "local" {
 		return nil, ErrInvalidToken
 	}
-	raw, err := base64.RawURLEncoding.DecodeString(parts[3])
+	raw, err := base64.RawURLEncoding.DecodeString(parts[2])
 	if err != nil {
 		return nil, ErrInvalidToken
 	}
-	sig, err := base64.RawURLEncoding.DecodeString(parts[4])
+	sig, err := base64.RawURLEncoding.DecodeString(parts[3])
 	if err != nil {
 		return nil, ErrInvalidToken
 	}

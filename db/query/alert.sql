@@ -4,21 +4,24 @@ VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: UpdateAlert :one
+WITH owned AS (
+    SELECT a.id
+    FROM alerts a
+    JOIN watches w ON w.id = a.watch_id
+    WHERE a.id = $1 AND w.user_id = $2
+)
 UPDATE alerts
-SET threshold_minor = COALESCE($3, threshold_minor),
-    currency = COALESCE($4, currency),
-    enabled = COALESCE($5, enabled),
-    armed = COALESCE($6, armed)
-WHERE id = $1
-  AND EXISTS (
-      SELECT 1 FROM watches w
-      WHERE w.id = alerts.watch_id AND w.user_id = $2
-  )
-RETURNING *;
+SET threshold_minor = COALESCE($3, alerts.threshold_minor),
+    currency = COALESCE($4, alerts.currency),
+    enabled = COALESCE($5, alerts.enabled),
+    armed = COALESCE($6, alerts.armed)
+FROM owned
+WHERE alerts.id = owned.id
+RETURNING alerts.*;
 
 -- name: DeleteAlert :exec
 DELETE FROM alerts
-WHERE id = $1
+WHERE alerts.id = $1
   AND EXISTS (
       SELECT 1 FROM watches w
       WHERE w.id = alerts.watch_id AND w.user_id = $2
