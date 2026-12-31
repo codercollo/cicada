@@ -1,0 +1,10 @@
+DROP TABLE IF EXISTS alert_events;
+DROP TABLE IF EXISTS alerts;
+DROP TABLE IF EXISTS watches;
+DROP TABLE IF EXISTS sessions;
+DROP TABLE IF EXISTS verify_emails;
+DROP TABLE IF EXISTS users;
+
+DROP TYPE IF EXISTS event_status;
+DROP TYPE IF EXISTS alert_kind;
+DROP TYPE IF EXISTS user_role;
