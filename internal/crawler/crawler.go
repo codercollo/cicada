@@ -286,7 +286,7 @@ func (r *Runner) intervalForTier(tier int16) time.Duration {
 	}
 }
 
-func (r *Runner) failureNextCheck(now time.Time, failCount int32) time.Duration {
+func (r *Runner) failureNextCheck(now time.Time, failCount int32) time.Time {
 	schedule := []time.Duration{time.Minute, 5 * time.Minute, 30 * time.Minute}
 	idx := int(failCount)
 	if idx >= len(schedule) {

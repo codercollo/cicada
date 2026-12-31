@@ -35,8 +35,11 @@ func NewGuard(allowedHosts []string, maxURLLen int) *Guard {
 	return &Guard{
 		allowedHosts: set,
 		maxURLLen:    maxURLLen,
-		lookupIP:     net.DefaultResolver.LookupIP,
+		lookupIP: func(ctx context.Context, host string) ([]net.IP, error) {
+			return net.DefaultResolver.LookupIP(ctx, "ip", host)
+		},
 	}
+
 }
 
 func (g *Guard) SetAllowedHosts(hosts []string) {
