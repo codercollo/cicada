@@ -1,0 +1,189 @@
+Project cicada {
+  database_type: 'PostgreSQL'
+  Note: 'M1: shops, pages, price_observations, crawl_attempts. M2: users and alert tables. Raft state is not stored here.'
+}
+
+Enum user_role {
+  user
+  admin
+}
+Enum page_kind {
+  product
+  category
+}
+Enum page_status {
+  active
+  gone
+  blocked
+}
+Enum alert_kind {
+  price_below
+  back_in_stock
+}
+Enum event_status {
+  pending
+  queued
+  sent
+  failed
+}
+
+Table shops {
+  id bigint [pk, increment]
+  hostname varchar [not null, unique]
+  adapter_key varchar [not null]
+  currency char(3) [not null]
+  enabled boolean [not null, default: true]
+  min_delay_ms int [not null, default: 2000]
+  parser_broken boolean [not null, default: false]
+  assignment_epoch bigint [not null, default: 0, note: 'fencing value from Raft']
+  slot_token uuid
+  slot_started_at timestamptz
+  next_slot_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table pages {
+  id bigint [pk, increment]
+  shop_id bigint [not null, ref: > shops.id]
+  url text [not null, unique, note: 'normalised; answers "URL seen?"']
+  kind page_kind [not null]
+  status page_status [not null, default: 'active']
+  parent_id bigint [ref: > pages.id, note: 'category that found it']
+  depth smallint [not null, default: 0]
+  tier smallint [not null, default: 2, note: '1 hot, 2 normal, 3 cold']
+  name text
+  price_minor bigint
+  currency char(3)
+  in_stock boolean
+  content_hash bytea
+  suspect_hash bytea
+  etag text
+  last_modified text
+  fail_count int [not null, default: 0]
+  last_checked_at timestamptz
+  last_changed_at timestamptz
+  next_check_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (shop_id, tier, next_check_at) [name: 'pages_frontier_idx']
+    parent_id
+  }
+}
+
+Table price_observations {
+  id bigint [pk, increment]
+  page_id bigint [not null, ref: > pages.id]
+  name text [not null]
+  price_minor bigint
+  currency char(3) [not null]
+  in_stock boolean [not null]
+  content_hash bytea [not null]
+  observed_at timestamptz [not null, default: `now()`]
+  Note: 'Append-only. A value may return to an earlier one, so the hash is not unique.'
+
+  indexes {
+    (page_id, observed_at)
+  }
+}
+
+Table crawl_attempts {
+  id bigint [pk, increment]
+  shop_id bigint [not null, ref: > shops.id]
+  page_id bigint [ref: > pages.id, note: 'null for robots.txt']
+  http_status int
+  outcome varchar [not null, note: 'changed, unchanged, suspect, fetch_error, parse_error']
+  duration_ms int [not null]
+  error text
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'Pruned after 30 days.'
+
+  indexes {
+    (shop_id, created_at)
+    created_at
+  }
+}
+
+Table users {
+  id bigint [pk, increment]
+  email varchar [not null, unique, note: 'stored lower-case']
+  hashed_password varchar [not null]
+  role user_role [not null, default: 'user']
+  email_verified boolean [not null, default: false]
+  password_changed_at timestamptz [not null, default: `now()`]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table verify_emails {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id]
+  secret_hash bytea [not null]
+  used boolean [not null, default: false]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+}
+
+Table sessions {
+  id uuid [pk]
+  user_id bigint [not null, ref: > users.id]
+  refresh_token_hash bytea [not null]
+  user_agent varchar [not null]
+  client_ip varchar [not null]
+  is_blocked boolean [not null, default: false]
+  expires_at timestamptz [not null]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    user_id
+  }
+}
+
+Table watches {
+  id bigint [pk, increment]
+  user_id bigint [not null, ref: > users.id]
+  page_id bigint [not null, ref: > pages.id]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (user_id, page_id) [unique]
+    page_id
+  }
+}
+
+Table alerts {
+  id bigint [pk, increment]
+  watch_id bigint [not null]
+  kind alert_kind [not null]
+  threshold_minor bigint [note: 'required for price_below']
+  currency char(3) [note: 'must match the page to fire']
+  enabled boolean [not null, default: true]
+  armed boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    watch_id
+  }
+}
+
+Table alert_events {
+  id bigint [pk, increment]
+  alert_id bigint [not null]
+  observation_id bigint [not null, ref: > price_observations.id]
+  status event_status [not null, default: 'pending']
+  queued_at timestamptz
+  sent_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'Transactional outbox.'
+
+  indexes {
+    (alert_id, observation_id) [unique]
+    (status, created_at)
+  }
+}
+
+Ref: alerts.watch_id > watches.id [delete: cascade]
+Ref: alert_events.alert_id > alerts.id [delete: cascade]

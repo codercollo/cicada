@@ -1,0 +1,161 @@
+cicada/    119 files  (M1: 37, M2: 45, M3: 12, M4: 25)
+Tag = milestone that creates the file.
+Not counted: generated code (sqlc, protobuf, gateway, swagger, mocks, certs, *.pem) and lockfiles other than go.sum.
+
+  .github/
+    workflows/
+      ci.yaml                               M2
+      deploy.yaml                           M4
+  certs/
+    ca-config.json                          M4
+    ca-csr.json                             M4
+    client-csr.json                         M4
+    server-csr.json                         M4
+  cmd/
+    cicada/
+      main.go                               M1
+  config/
+    model.conf                              M4
+    policy.csv                              M4
+  db/
+    migration/
+      000001_core.down.sql                  M1
+      000001_core.up.sql                    M1
+      000002_users_alerts.down.sql          M2
+      000002_users_alerts.up.sql            M2
+    query/
+      alert.sql                             M2
+      observation.sql                       M1
+      page.sql                              M1
+      session.sql                           M2
+      shop.sql                              M1
+      user.sql                              M2
+      watch.sql                             M2
+  deploy/
+    helm/
+      cicada/
+        templates/
+          deployment.yaml                   M4
+          ingress.yaml                      M4
+          service.yaml                      M4
+          statefulset.yaml                  M4
+        Chart.yaml                          M4
+        values.yaml                         M4
+  docs/
+    cicada-wasp.svg                         M1
+  internal/
+    adapter/
+      shopa/
+        testdata/
+          product.html                      M1
+        shopa.go                            M1
+        shopa_test.go                       M1
+      shopb/
+        testdata/
+          product.html                      M2
+        shopb.go                            M2
+        shopb_test.go                       M2
+      shopc/
+        testdata/
+          product.html                      M2
+        shopc.go                            M2
+        shopc_test.go                       M2
+      adapter.go                            M1
+      registry.go                           M1
+    alert/
+      evaluator.go                          M2
+      evaluator_test.go                     M2
+    api/
+      admin.go                              M3
+      alert.go                              M2
+      api_test.go                           M2
+      http.go                               M2
+      interceptor.go                        M2
+      server.go                             M2
+      shop.go                               M2
+      user.go                               M2
+      watch.go                              M2
+    auth/
+      auth_test.go                          M2
+      casbin.go                             M4
+      paseto.go                             M2
+      password.go                           M2
+      tls.go                                M4
+    cluster/
+      cluster_test.go                       M4
+      coordinator.go                        M4
+      fsm.go                                M4
+      membership.go                         M4
+      raft.go                               M4
+      ring.go                               M4
+      ring_test.go                          M4
+      server.go                             M4
+      transport.go                          M4
+    config/
+      config.go                             M1
+    crawler/
+      crawler.go                            M1
+      crawler_test.go                       M1
+      discovery.go                          M3
+      discovery_test.go                     M3
+      health.go                             M3
+      health_test.go                        M3
+    db/
+      store.go                              M1
+      tx_create_user.go                     M2
+      tx_record_observation.go              M1
+      tx_record_observation_test.go         M1
+    fetch/
+      dnscache.go                           M3
+      fetcher.go                            M1
+      guard.go                              M1
+      guard_test.go                         M1
+      retry.go                              M3
+      robots.go                             M3
+      robots_test.go                        M3
+    frontier/
+      politeness.go                         M1
+      politeness_test.go                    M1
+      selector.go                           M1
+      selector_test.go                      M1
+    mail/
+      sender.go                             M2
+    telemetry/
+      metrics.go                            M3
+      tracing.go                            M3
+    worker/
+      distributor.go                        M2
+      outbox_relay.go                       M2
+      processor.go                          M2
+      task_alert_email.go                   M2
+      task_maintenance.go                   M3
+      task_verify_email.go                  M2
+  proto/
+    cicada.proto                            M2
+    cluster.proto                           M4
+  web/
+    src/
+      views/
+        Alerts.vue                          M2
+        Login.vue                           M2
+        PageHistory.vue                     M2
+        Watches.vue                         M2
+      App.vue                               M2
+      api.js                                M2
+      main.js                               M2
+      router.js                             M2
+    index.html                              M2
+    package.json                            M2
+    vite.config.js                          M2
+  .dockerignore                             M1
+  .gitignore                                M1
+  Dockerfile                                M1
+  Makefile                                  M1
+  README.md                                 M1
+  app.env.example                           M1
+  docker-compose.yaml                       M1
+  go.mod                                    M1
+  go.sum                                    M1
+  sqlc.yaml                                 M1
+  start.sh                                  M1
+  wait-for.sh                               M1

@@ -1,0 +1,9 @@
+app.env
+.env
+*.pem
+*.key
+bin/
+coverage.out
+web/node_modules/
+web/dist/
+internal/db/sqlc/

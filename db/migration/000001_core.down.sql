@@ -1,0 +1,7 @@
+DROP TABLE IF EXISTS crawl_attempts;
+DROP TABLE IF EXISTS price_observations;
+DROP TABLE IF EXISTS pages;
+DROP TABLE IF EXISTS shops;
+
+DROP TYPE IF EXISTS page_status;
+DROP TYPE IF EXISTS page_kind;
