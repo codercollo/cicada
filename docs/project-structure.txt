@@ -141,12 +141,12 @@ Not counted: generated code (sqlc, protobuf, gateway, swagger, mocks, certs, *.p
         PageHistory.vue                     M2
         Watches.vue                         M2
       App.vue                               M2
-      api.js                                M2
-      main.js                               M2
-      router.js                             M2
+      api.ts                                M2
+      main.ts                               M2
+      router.ts                             M2
     index.html                              M2
     package.json                            M2
-    vite.config.js                          M2
+    vite.config.ts                          M2
   .dockerignore                             M1
   .gitignore                                M1
   Dockerfile                                M1
