@@ -1,0 +1,16 @@
+{
+  "CN": "cicada-cluster-ca",
+  "key": {
+    "algo": "ecdsa",
+    "size": 256
+  },
+  "names": [
+    {
+      "O": "Cicada",
+      "OU": "Cluster CA"
+    }
+  ],
+  "ca": {
+    "expiry": "87600h"
+  }
+}

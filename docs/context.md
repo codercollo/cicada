@@ -1,19 +1,21 @@
 # Cicada Build Context
 
 - Module: `github.com/codercollo/cicada`
-- Active Milestone: **M2** (45 / 45 files complete; running total: 82 / 82)
-- Completed Milestones: M1, M2 (code complete; pending E2E + HTTP/spec.md parity check)
-- Last Pushed Commit: `651a814`
+- Active Milestone: **M4** (Batch 1 complete: 9 / 25 files; running total: 103 / 119)
+- Completed Milestones: M1, M2, M3
+- Last Pushed Commit: `8928fbd`
 
-## Files Completed in M2 (45 / 45)
+## Completed Milestones
 
-- Batch 1: `000002_users_alerts.{up,down}.sql`, `db/query/{user,session,watch,alert}.sql`, `internal/auth/{password,paseto,auth_test}.go`, `internal/db/tx_create_user.go`, `internal/alert/evaluator{,_test}.go`
-- Batch 2: `internal/mail/sender.go`, `internal/worker/{distributor,processor,outbox_relay,task_verify_email,task_alert_email}.go`
-- Batch 3: `proto/cicada.proto`, `internal/api/{server,interceptor,user,shop,watch,alert,http,api_test}.go`
-- Batch 4: `internal/adapter/shopb/{shopb.go,shopb_test.go,testdata/product.html}`, `internal/adapter/shopc/{shopc.go,shopc_test.go,testdata/product.html}`
-- Batch 5: `web/{package.json,pnpm-lock.yaml,vite.config.ts,index.html,src/{main.ts,App.vue,api.ts,router.ts,views/{Login,Watches,PageHistory,Alerts}.vue}}`, `.github/workflows/ci.yaml`
+- M1: Core scaffold, DB/Docker setup (37 files)
+- M2: Auth, workers, gRPC/HTTP API, adapters, Vue 3 frontend, CI (45 files; pushed `651a814`)
+- M3: Fetch guards (`dnscache`, `retry`, `robots`), crawler (`discovery`, `health`), telemetry (`metrics`, `tracing`), admin API, maintenance worker (pushed `8928fbd`)
 
-## Remaining Before M3
+## M4 Progress (9 / 25)
 
-- Align `internal/api/http.go` + `watch.go` with `docs/spec.md` (`/v1/*` and `{ url }` watch payload) and finish `Login.vue` / `App.vue` / `Watches.vue` session & watch wiring.
-- Run `pnpm --dir web exec tsc --noEmit && pnpm --dir web run build` and verify `docker compose up` + F1/F2/F5/F7/N2/N3/N7.
+- Batch 1: `proto/cluster.proto`, `certs/{ca-config.json,ca-csr.json,server-csr.json,client-csr.json}`, `config/{model.conf,policy.csv}`, `internal/auth/{tls.go,casbin.go}`
+- Remaining in M4 (16 files): `internal/cluster/{ring.go,ring_test.go,membership.go,fsm.go,raft.go,coordinator.go,transport.go,server.go,cluster_test.go}`, `deploy/helm/cicada/{Chart.yaml,values.yaml,templates/{statefulset.yaml,deployment.yaml,service.yaml,ingress.yaml}}`, `.github/workflows/deploy.yaml`
+
+## Verification
+
+- Pending: `go test -race -count=1 ./... && go vet ./...` and Docker Compose E2E flows (F1, F2, F5, F7, N2, N3, N7).

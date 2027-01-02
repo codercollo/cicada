@@ -1,0 +1,75 @@
+syntax = "proto3";
+
+package cicada.cluster.v1;
+
+option go_package = "github.com/codercollo/cicada/internal/cluster/pb;clusterpb";
+
+message NodeInfo {
+  string node_id = 1;
+  string rpc_addr = 2;
+  string raft_addr = 3;
+  string role = 4;
+  bool healthy = 5;
+}
+
+message ShopLease {
+  int64 shop_id = 1;
+  string slug = 2;
+  string owner_node_id = 3;
+  uint64 epoch = 4;
+  int64 expires_at_unix_ms = 5;
+}
+
+message JoinRequest {
+  NodeInfo node = 1;
+}
+
+message JoinResponse {
+  bool accepted = 1;
+  string leader_id = 2;
+  string leader_raft_addr = 3;
+  uint64 term = 4;
+}
+
+message HeartbeatRequest {
+  string node_id = 1;
+  uint64 term = 2;
+  int64 timestamp_unix_ms = 3;
+  repeated ShopLease leases = 4;
+}
+
+message HeartbeatResponse {
+  bool ack = 1;
+  uint64 term = 2;
+  string leader_id = 3;
+}
+
+message ClaimLeaseRequest {
+  int64 shop_id = 1;
+  string slug = 2;
+  string candidate_node_id = 3;
+  uint64 expected_epoch = 4;
+  int64 ttl_ms = 5;
+}
+
+message ClaimLeaseResponse {
+  bool granted = 1;
+  ShopLease lease = 2;
+  string reason = 3;
+}
+
+message GetTopologyRequest {}
+
+message GetTopologyResponse {
+  uint64 term = 1;
+  string leader_id = 2;
+  repeated NodeInfo nodes = 3;
+  repeated ShopLease leases = 4;
+}
+
+service ClusterService {
+  rpc Join(JoinRequest) returns (JoinResponse);
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  rpc ClaimLease(ClaimLeaseRequest) returns (ClaimLeaseResponse);
+  rpc GetTopology(GetTopologyRequest) returns (GetTopologyResponse);
+}

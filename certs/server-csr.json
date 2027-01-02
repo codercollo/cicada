@@ -1,0 +1,14 @@
+{
+  "CN": "cicada-cluster-server",
+  "hosts": ["localhost", "127.0.0.1", "cicada", "*.cicada.svc.cluster.local"],
+  "key": {
+    "algo": "ecdsa",
+    "size": 256
+  },
+  "names": [
+    {
+      "O": "Cicada",
+      "OU": "Cluster Server"
+    }
+  ]
+}

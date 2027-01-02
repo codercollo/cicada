@@ -1,0 +1,16 @@
+p, user, /v1/shops, GET
+p, user, /v1/pages/*, GET
+p, user, /v1/watches, GET
+p, user, /v1/watches, POST
+p, user, /v1/watches/*, DELETE
+p, user, /v1/alerts, POST
+p, user, /v1/alerts/*, PATCH
+p, user, /v1/alerts/*, DELETE
+p, user, /v1/alert-events, GET
+p, user, /v1/sessions/*, DELETE
+
+p, admin, /v1/shops, POST
+p, admin, /v1/shops/*, PATCH
+p, admin, /v1/admin/crawl-health, GET
+
+g, admin, user
