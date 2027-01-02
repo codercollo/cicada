@@ -25,6 +25,16 @@ services:
       timeout: 3s
       retries: 10
 
+  mock-shop:
+    image: python:3.13-alpine
+    command: [ "python", "-m", "http.server", "80", "--directory", "/fixture" ]
+    volumes:
+      - ./internal/adapter/shopa/testdata:/fixture:ro
+    networks:
+      default:
+        aliases:
+          - shopa.example
+
   cicada:
     build:
       context: .
@@ -34,6 +44,9 @@ services:
     environment:
       DB_DSN: postgres://cicada:cicada@postgres:5432/cicada?sslmode=disable
       REDIS_ADDR: redis:6379
+      # Local fixture only: the mock is HTTP on a private Compose address.
+      CRAWLER_ALLOW_PRIVATE_IPS: "true"
+      CRAWLER_ALLOW_HTTP: "true"
     ports:
       - "8080:8080"
       - "9090:9090"
@@ -42,6 +55,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      mock-shop:
+        condition: service_started
     command: [ "-shop-id", "1", "-epoch", "0" ]
 
 volumes:

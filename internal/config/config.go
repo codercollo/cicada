@@ -23,6 +23,8 @@ type Config struct {
 	CrawlerSlotLease      time.Duration
 	CrawlerMaxURLLen      int
 	CrawlerMaxDepth       int
+	CrawlerAllowPrivateIP bool
+	CrawlerAllowHTTP      bool
 
 	Tier1Interval time.Duration
 	Tier2Interval time.Duration
@@ -72,6 +74,8 @@ func Load(path string) (Config, error) {
 		CrawlerSlotLease:      v.GetDuration("CRAWLER_SLOT_LEASE"),
 		CrawlerMaxURLLen:      v.GetInt("CRAWLER_MAX_URL_LEN"),
 		CrawlerMaxDepth:       v.GetInt("CRAWLER_MAX_DEPTH"),
+		CrawlerAllowPrivateIP: v.GetBool("CRAWLER_ALLOW_PRIVATE_IPS"),
+		CrawlerAllowHTTP:      v.GetBool("CRAWLER_ALLOW_HTTP"),
 		Tier1Interval:         v.GetDuration("TIER1_INTERVAL"),
 		Tier2Interval:         v.GetDuration("TIER2_INTERVAL"),
 		Tier3Interval:         v.GetDuration("TIER3_INTERVAL"),

@@ -23,6 +23,7 @@ type ShopDTO struct {
 	ID           int64      `json:"id"`
 	Slug         string     `json:"slug"`
 	Name         string     `json:"name"`
+	Enabled      bool       `json:"enabled"`
 	OwnerEpoch   int64      `json:"owner_epoch"`
 	LeaseExpires *time.Time `json:"lease_expires_at,omitempty"`
 }
@@ -56,21 +57,24 @@ type WatchDTO struct {
 }
 
 type AlertDTO struct {
-	ID             int64  `json:"id"`
-	WatchID        int64  `json:"watch_id"`
-	Kind           string `json:"kind"`
-	ThresholdMinor *int64 `json:"threshold_minor,omitempty"`
-	Currency       string `json:"currency,omitempty"`
-	Enabled        bool   `json:"enabled"`
-	Armed          bool   `json:"armed"`
+	ID             int64     `json:"id"`
+	WatchID        int64     `json:"watch_id"`
+	Kind           string    `json:"kind"`
+	ThresholdMinor *int64    `json:"threshold_minor,omitempty"`
+	Currency       string    `json:"currency,omitempty"`
+	Enabled        bool      `json:"enabled"`
+	Armed          bool      `json:"armed"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 type AlertEventDTO struct {
-	ID            int64     `json:"id"`
-	AlertID       int64     `json:"alert_id"`
-	ObservationID int64     `json:"observation_id"`
-	Status        string    `json:"status"`
-	CreatedAt     time.Time `json:"created_at"`
+	ID            int64      `json:"id"`
+	AlertID       int64      `json:"alert_id"`
+	ObservationID int64      `json:"observation_id"`
+	Status        string     `json:"status"`
+	QueuedAt      *time.Time `json:"queued_at,omitempty"`
+	SentAt        *time.Time `json:"sent_at,omitempty"`
+	CreatedAt     time.Time  `json:"created_at"`
 }
 
 var (
@@ -78,6 +82,7 @@ var (
 	ErrForbidden    = errors.New("forbidden")
 	ErrConflict     = errors.New("conflict")
 	ErrInvalidInput = errors.New("invalid input")
+	ErrBadRequest   = ErrInvalidInput
 )
 
 type APIService interface {
@@ -87,7 +92,7 @@ type APIService interface {
 
 	ListShops(ctx context.Context) ([]ShopDTO, error)
 	ListPages(ctx context.Context, shopID, cursor int64, limit int32) ([]PageDTO, int64, error)
-	GetPageHistory(ctx context.Context, pageID, cursor int64, limit int32) ([]ObservationDTO, int64, error)
+	GetPageHistory(ctx context.Context, userID, pageID, cursor int64, limit int32) ([]ObservationDTO, int64, error)
 
 	CreateWatch(ctx context.Context, userID, pageID int64) (WatchDTO, error)
 	CreateWatchByURL(ctx context.Context, userID int64, rawURL string) (WatchDTO, error)

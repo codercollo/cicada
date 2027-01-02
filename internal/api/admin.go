@@ -19,7 +19,37 @@ type ShopHealthDTO struct {
 
 type AdminService interface {
 	ListCrawlHealth(ctx context.Context) ([]ShopHealthDTO, error)
+	CreateShop(ctx context.Context, hostname, adapterKey, currency string, enabled bool, minDelayMS int32) (ShopDTO, error)
 	SetShopEnabled(ctx context.Context, shopID int64, enabled bool) (ShopDTO, error)
+}
+
+func (s *Server) handleCreateShop(w http.ResponseWriter, r *http.Request) {
+	adminSvc, ok := s.service.(AdminService)
+	if !ok {
+		writeError(w, http.StatusNotImplemented, "admin shop management not configured")
+		return
+	}
+	var req struct {
+		Hostname   string `json:"hostname"`
+		AdapterKey string `json:"adapter_key"`
+		Currency   string `json:"currency"`
+		Enabled    *bool  `json:"enabled,omitempty"`
+		MinDelayMS int32  `json:"min_delay_ms"`
+	}
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	enabled := true
+	if req.Enabled != nil {
+		enabled = *req.Enabled
+	}
+	shop, err := adminSvc.CreateShop(r.Context(), req.Hostname, req.AdapterKey, req.Currency, enabled, req.MinDelayMS)
+	if err != nil {
+		writeDomainError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, shop)
 }
 
 func (s *Server) requireAdmin(next http.Handler) http.Handler {

@@ -21,9 +21,12 @@ func (s *Server) Handler() http.Handler {
 		mux.HandleFunc("POST "+prefix+"/sessions", s.handleLogin)
 		mux.HandleFunc("POST "+prefix+"/users/login", s.handleLogin)
 
-		mux.HandleFunc("GET "+prefix+"/shops", s.handleListShops)
-		mux.HandleFunc("GET "+prefix+"/pages", s.handleListPages)
-		mux.HandleFunc("GET "+prefix+"/pages/{id}/history", s.handleGetPageHistory)
+		mux.Handle("GET "+prefix+"/shops", s.requireAuth(http.HandlerFunc(s.handleListShops)))
+		mux.Handle("GET "+prefix+"/pages", s.requireAuth(http.HandlerFunc(s.handleListPages)))
+		mux.Handle("GET "+prefix+"/pages/{id}/history", s.requireAuth(http.HandlerFunc(s.handleGetPageHistory)))
+		mux.Handle("GET "+prefix+"/admin/crawl-health", s.requireAdmin(http.HandlerFunc(s.handleCrawlHealth)))
+		mux.Handle("POST "+prefix+"/shops", s.requireAdmin(http.HandlerFunc(s.handleCreateShop)))
+		mux.Handle("PATCH "+prefix+"/shops/{id}", s.requireAdmin(http.HandlerFunc(s.handleUpdateShop)))
 
 		mux.Handle("POST "+prefix+"/watches", s.requireAuth(http.HandlerFunc(s.handleCreateWatch)))
 		mux.Handle("GET "+prefix+"/watches", s.requireAuth(http.HandlerFunc(s.handleListWatches)))

@@ -21,6 +21,8 @@ type Guard struct {
 	mu           sync.RWMutex
 	allowedHosts map[string]struct{}
 	maxURLLen    int
+	allowPrivate bool
+	allowHTTP    bool
 	lookupIP     func(ctx context.Context, host string) ([]net.IP, error)
 }
 
@@ -42,6 +44,15 @@ func NewGuard(allowedHosts []string, maxURLLen int) *Guard {
 
 }
 
+// NewGuardWithOptions is intended for local fixture environments only. Production
+// callers should use NewGuard so HTTPS and SSRF protections remain enabled.
+func NewGuardWithOptions(allowedHosts []string, maxURLLen int, allowPrivate, allowHTTP bool) *Guard {
+	g := NewGuard(allowedHosts, maxURLLen)
+	g.allowPrivate = allowPrivate
+	g.allowHTTP = allowHTTP
+	return g
+}
+
 func (g *Guard) SetAllowedHosts(hosts []string) {
 	set := make(map[string]struct{}, len(hosts))
 	for _, h := range hosts {
@@ -60,7 +71,7 @@ func (g *Guard) ValidateURL(ctx context.Context, rawURL string) (*url.URL, []net
 	if err != nil {
 		return nil, nil, fmt.Errorf("parse url: %w", err)
 	}
-	if !strings.EqualFold(u.Scheme, "https") {
+	if !strings.EqualFold(u.Scheme, "https") && !(g.allowHTTP && strings.EqualFold(u.Scheme, "http")) {
 		return nil, nil, ErrSchemeNotAllowed
 	}
 	host := strings.ToLower(u.Hostname())
@@ -86,7 +97,7 @@ func (g *Guard) ValidateURL(ctx context.Context, rawURL string) (*url.URL, []net
 			continue
 		}
 		addr = addr.Unmap()
-		if isBlockedAddr(addr) {
+		if !g.allowPrivate && isBlockedAddr(addr) {
 			return nil, nil, fmt.Errorf("%w: %s", ErrBlockedIP, addr)
 		}
 		addrs = append(addrs, addr)

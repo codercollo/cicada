@@ -146,6 +146,70 @@ type pgTxQueries struct {
 
 func newPgTxQueries(tx pgx.Tx) TxQueries { return &pgTxQueries{tx: tx} }
 
+func (q *pgTxQueries) EvaluateAlerts(ctx context.Context, pageID, observationID int64, priceMinor *int64, currency string, inStock bool) error {
+	rows, err := q.tx.Query(ctx, `
+		SELECT a.id, a.kind::text, a.threshold_minor, TRIM(COALESCE(a.currency, '')), a.enabled, a.armed
+		FROM alerts a
+		JOIN watches w ON w.id = a.watch_id
+		WHERE w.page_id = $1
+		FOR UPDATE OF a
+	`, pageID)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	type rule struct {
+		id             int64
+		kind           string
+		thresholdMinor *int64
+		currency       string
+		enabled        bool
+		armed          bool
+	}
+	var rules []rule
+	for rows.Next() {
+		var r rule
+		if err := rows.Scan(&r.id, &r.kind, &r.thresholdMinor, &r.currency, &r.enabled, &r.armed); err != nil {
+			return err
+		}
+		rules = append(rules, r)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+
+	for _, r := range rules {
+		matched := false
+		if r.enabled {
+			switch r.kind {
+			case "price_below":
+				matched = r.thresholdMinor != nil && priceMinor != nil && r.currency != "" && r.currency == currency && *priceMinor < *r.thresholdMinor
+			case "back_in_stock":
+				matched = inStock
+			}
+		}
+		if matched && r.armed {
+			if _, err := q.tx.Exec(ctx, `
+				INSERT INTO alert_events (alert_id, observation_id, status)
+				VALUES ($1, $2, 'pending')
+				ON CONFLICT (alert_id, observation_id) DO NOTHING
+			`, r.id, observationID); err != nil {
+				return err
+			}
+			_, err = q.tx.Exec(ctx, `UPDATE alerts SET armed = false WHERE id = $1`, r.id)
+			if err != nil {
+				return err
+			}
+		} else if !matched && r.enabled && !r.armed {
+			if _, err := q.tx.Exec(ctx, `UPDATE alerts SET armed = true WHERE id = $1`, r.id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 func (q *pgTxQueries) GetShopForShare(ctx context.Context, id int64) (ShopRecord, error) {
 	var rec ShopRecord
 	err := q.tx.QueryRow(ctx, `

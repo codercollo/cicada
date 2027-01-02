@@ -31,6 +31,51 @@ type pgQueue struct {
 	pool *pgxpool.Pool
 }
 
+type pgOutboxStore struct {
+	pool *pgxpool.Pool
+}
+
+func (s *pgOutboxStore) ClaimPendingOutboxEvents(ctx context.Context, limit int32) ([]worker.OutboxEvent, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT ae.id, ae.alert_id, ae.observation_id, u.email,
+		       COALESCE(p.name, ''), p.url, a.kind::text,
+		       COALESCE(o.price_minor, 0), o.currency, o.in_stock
+		FROM alert_events ae
+		JOIN alerts a ON a.id = ae.alert_id
+		JOIN watches w ON w.id = a.watch_id
+		JOIN users u ON u.id = w.user_id
+		JOIN pages p ON p.id = w.page_id
+		JOIN price_observations o ON o.id = ae.observation_id
+		WHERE ae.status = 'pending'
+		ORDER BY ae.created_at ASC, ae.id ASC
+		LIMIT $1
+	`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var events []worker.OutboxEvent
+	for rows.Next() {
+		var ev worker.OutboxEvent
+		if err := rows.Scan(&ev.ID, &ev.AlertID, &ev.ObservationID, &ev.RecipientEmail,
+			&ev.PageName, &ev.PageURL, &ev.AlertKind, &ev.PriceMinor, &ev.Currency, &ev.InStock); err != nil {
+			return nil, err
+		}
+		events = append(events, ev)
+	}
+	return events, rows.Err()
+}
+
+func (s *pgOutboxStore) MarkOutboxQueued(ctx context.Context, eventID int64) error {
+	_, err := s.pool.Exec(ctx, `UPDATE alert_events SET status = 'queued', queued_at = now() WHERE id = $1 AND status = 'pending'`, eventID)
+	return err
+}
+
+func (s *pgOutboxStore) MarkOutboxFailed(ctx context.Context, eventID int64) error {
+	_, err := s.pool.Exec(ctx, `UPDATE alert_events SET status = 'failed' WHERE id = $1 AND status = 'pending'`, eventID)
+	return err
+}
+
 func (q *pgQueue) DueCounts(ctx context.Context, shopID int64, now time.Time) (map[int16]int, error) {
 	rows, err := q.pool.Query(ctx, `
 		SELECT tier, count(*)::int
@@ -106,7 +151,12 @@ func main() {
 	store := db.NewStore(pool)
 	queue := &pgQueue{pool: pool}
 
-	guard := fetch.NewGuard([]string{shopa.Hostname, "shopa.example"}, cfg.CrawlerMaxURLLen)
+	guard := fetch.NewGuardWithOptions(
+		[]string{shopa.Hostname, "shopa.example"},
+		cfg.CrawlerMaxURLLen,
+		cfg.CrawlerAllowPrivateIP,
+		cfg.CrawlerAllowHTTP,
+	)
 	fetcher := fetch.NewFetcher(guard, cfg.CrawlerUserAgent, cfg.CrawlerConnectTimeout, cfg.CrawlerFetchTimeout, cfg.CrawlerMaxBodyBytes)
 
 	reg := adapter.NewRegistry()
@@ -130,6 +180,12 @@ func main() {
 		}
 
 		distributor := worker.NewRedisTaskDistributor(asynq.RedisClientOpt{Addr: cfg.RedisAddr})
+		go func() {
+			relay := worker.NewOutboxRelay(&pgOutboxStore{pool: pool}, distributor, 50, 2*time.Second)
+			if err := relay.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
+				log.Error().Err(err).Msg("outbox relay exited")
+			}
+		}()
 		service := api.NewPGService(pool, store, maker)
 		apiSrv, err := api.NewServer(maker, distributor, service)
 		if err != nil {

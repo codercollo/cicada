@@ -35,6 +35,11 @@ func (s *Server) handleListPages(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleGetPageHistory(w http.ResponseWriter, r *http.Request) {
+	principal, ok := PrincipalFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
 	pageID, err := parseIDParam(r.PathValue("id"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid page id")
@@ -43,7 +48,7 @@ func (s *Server) handleGetPageHistory(w http.ResponseWriter, r *http.Request) {
 	cursor := parseCursor(r.URL.Query().Get("cursor"))
 	limit := parseLimit(r.URL.Query().Get("limit"))
 
-	obs, nextCursor, err := s.service.GetPageHistory(r.Context(), pageID, cursor, limit)
+	obs, nextCursor, err := s.service.GetPageHistory(r.Context(), principal.UserID, pageID, cursor, limit)
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -83,9 +88,19 @@ func (m *MemoryService) ListPages(_ context.Context, shopID, cursor int64, limit
 	return out, lastID, nil
 }
 
-func (m *MemoryService) GetPageHistory(_ context.Context, pageID, cursor int64, limit int32) ([]ObservationDTO, int64, error) {
+func (m *MemoryService) GetPageHistory(_ context.Context, userID, pageID, cursor int64, limit int32) ([]ObservationDTO, int64, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
+	owned := false
+	for _, watch := range m.watches {
+		if watch.UserID == userID && watch.PageID == pageID {
+			owned = true
+			break
+		}
+	}
+	if !owned {
+		return nil, 0, ErrForbidden
+	}
 
 	src := m.history[pageID]
 	out := make([]ObservationDTO, 0)

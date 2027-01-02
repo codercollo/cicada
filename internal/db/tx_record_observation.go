@@ -249,6 +249,13 @@ func (s *PgStore) RecordObservationTx(ctx context.Context, in RecordObservationI
 		res.Outcome = "changed"
 		res.ObservationID = obsID
 		res.Changed = true
+		if evaluator, ok := q.(interface {
+			EvaluateAlerts(context.Context, int64, int64, *int64, string, bool) error
+		}); ok {
+			if err := evaluator.EvaluateAlerts(ctx, in.PageID, obsID, in.PriceMinor, in.Currency, in.InStock); err != nil {
+				return err
+			}
+		}
 		return maybeUpdateParserHealth(ctx, q, in.ShopID)
 	})
 	return res, err
