@@ -90,6 +90,7 @@ type APIService interface {
 	GetPageHistory(ctx context.Context, pageID, cursor int64, limit int32) ([]ObservationDTO, int64, error)
 
 	CreateWatch(ctx context.Context, userID, pageID int64) (WatchDTO, error)
+	CreateWatchByURL(ctx context.Context, userID int64, rawURL string) (WatchDTO, error)
 	ListWatches(ctx context.Context, userID, cursor int64, limit int32) ([]WatchDTO, int64, error)
 	DeleteWatch(ctx context.Context, userID, watchID int64) error
 

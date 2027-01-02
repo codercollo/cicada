@@ -14,22 +14,29 @@ import (
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /api/v1/users", s.handleRegister)
-	mux.HandleFunc("POST /api/v1/users/login", s.handleLogin)
-	mux.HandleFunc("GET /api/v1/users/verify", s.handleVerifyEmail)
+	register := func(prefix string) {
+		mux.HandleFunc("POST "+prefix+"/users", s.handleRegister)
+		mux.HandleFunc("POST "+prefix+"/users/verify", s.handleVerifyEmail)
+		mux.HandleFunc("GET "+prefix+"/users/verify", s.handleVerifyEmail)
+		mux.HandleFunc("POST "+prefix+"/sessions", s.handleLogin)
+		mux.HandleFunc("POST "+prefix+"/users/login", s.handleLogin)
 
-	mux.HandleFunc("GET /api/v1/shops", s.handleListShops)
-	mux.HandleFunc("GET /api/v1/pages", s.handleListPages)
-	mux.HandleFunc("GET /api/v1/pages/{id}/history", s.handleGetPageHistory)
+		mux.HandleFunc("GET "+prefix+"/shops", s.handleListShops)
+		mux.HandleFunc("GET "+prefix+"/pages", s.handleListPages)
+		mux.HandleFunc("GET "+prefix+"/pages/{id}/history", s.handleGetPageHistory)
 
-	mux.Handle("POST /api/v1/watches", s.requireAuth(http.HandlerFunc(s.handleCreateWatch)))
-	mux.Handle("GET /api/v1/watches", s.requireAuth(http.HandlerFunc(s.handleListWatches)))
-	mux.Handle("DELETE /api/v1/watches/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteWatch)))
+		mux.Handle("POST "+prefix+"/watches", s.requireAuth(http.HandlerFunc(s.handleCreateWatch)))
+		mux.Handle("GET "+prefix+"/watches", s.requireAuth(http.HandlerFunc(s.handleListWatches)))
+		mux.Handle("DELETE "+prefix+"/watches/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteWatch)))
 
-	mux.Handle("POST /api/v1/alerts", s.requireAuth(http.HandlerFunc(s.handleCreateAlert)))
-	mux.Handle("PATCH /api/v1/alerts/{id}", s.requireAuth(http.HandlerFunc(s.handleUpdateAlert)))
-	mux.Handle("DELETE /api/v1/alerts/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteAlert)))
-	mux.Handle("GET /api/v1/alert-events", s.requireAuth(http.HandlerFunc(s.handleListAlertEvents)))
+		mux.Handle("POST "+prefix+"/alerts", s.requireAuth(http.HandlerFunc(s.handleCreateAlert)))
+		mux.Handle("PATCH "+prefix+"/alerts/{id}", s.requireAuth(http.HandlerFunc(s.handleUpdateAlert)))
+		mux.Handle("DELETE "+prefix+"/alerts/{id}", s.requireAuth(http.HandlerFunc(s.handleDeleteAlert)))
+		mux.Handle("GET "+prefix+"/alert-events", s.requireAuth(http.HandlerFunc(s.handleListAlertEvents)))
+	}
+
+	register("/v1")
+	register("/api/v1")
 
 	return withCORS(mux)
 }

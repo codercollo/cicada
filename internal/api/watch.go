@@ -4,11 +4,14 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
 type createWatchRequest struct {
-	PageID int64 `json:"page_id"`
+	URL    string `json:"url"`
+	PageID int64  `json:"page_id"`
 }
 
 func (s *Server) handleCreateWatch(w http.ResponseWriter, r *http.Request) {
@@ -18,11 +21,23 @@ func (s *Server) handleCreateWatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req createWatchRequest
-	if err := decodeJSON(r, &req); err != nil || req.PageID <= 0 {
-		writeError(w, http.StatusBadRequest, "valid page_id required")
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	watch, err := s.service.CreateWatch(r.Context(), principal.UserID, req.PageID)
+
+	var (
+		watch WatchDTO
+		err   error
+	)
+	if rawURL := strings.TrimSpace(req.URL); rawURL != "" {
+		watch, err = s.service.CreateWatchByURL(r.Context(), principal.UserID, rawURL)
+	} else if req.PageID > 0 {
+		watch, err = s.service.CreateWatch(r.Context(), principal.UserID, req.PageID)
+	} else {
+		writeError(w, http.StatusBadRequest, "url or page_id required")
+		return
+	}
 	if err != nil {
 		writeDomainError(w, err)
 		return
@@ -91,6 +106,50 @@ func (m *MemoryService) CreateWatch(_ context.Context, userID, pageID int64) (Wa
 	m.nextWatchID++
 	m.watches[dto.ID] = dto
 	return dto, nil
+}
+
+func (m *MemoryService) CreateWatchByURL(ctx context.Context, userID int64, rawURL string) (WatchDTO, error) {
+	parsed, err := url.ParseRequestURI(rawURL)
+	if err != nil || parsed.Scheme != "https" || parsed.Host == "" {
+		return WatchDTO{}, fmt.Errorf("%w: valid https url required", ErrInvalidInput)
+	}
+
+	m.mu.Lock()
+	var matchedID int64
+	for id, p := range m.pages {
+		if p.URL == rawURL {
+			matchedID = id
+			break
+		}
+	}
+	if matchedID == 0 {
+		shopID := int64(1)
+		for _, s := range m.shops {
+			if strings.Contains(strings.ToLower(parsed.Host), s.Slug) {
+				shopID = s.ID
+				break
+			}
+		}
+		var nextID int64 = 1
+		for id := range m.pages {
+			if id >= nextID {
+				nextID = id + 1
+			}
+		}
+		now := time.Now().UTC()
+		m.pages[nextID] = PageDTO{
+			ID:            nextID,
+			ShopID:        shopID,
+			URL:           rawURL,
+			Name:          parsed.Host + parsed.Path,
+			Currency:      "USD",
+			LastCheckedAt: &now,
+		}
+		matchedID = nextID
+	}
+	m.mu.Unlock()
+
+	return m.CreateWatch(ctx, userID, matchedID)
 }
 
 func (m *MemoryService) ListWatches(_ context.Context, userID, cursor int64, limit int32) ([]WatchDTO, int64, error) {
