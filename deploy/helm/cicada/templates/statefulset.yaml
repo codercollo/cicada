@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "cicada.fullname" . }}-cluster
+  labels:
+    app.kubernetes.io/name: cicada
+    app.kubernetes.io/component: cluster
+spec:
+  serviceName: {{ include "cicada.fullname" . }}-headless
+  replicas: {{ .Values.replicas.cluster }}
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cicada
+      app.kubernetes.io/component: cluster
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cicada
+        app.kubernetes.io/component: cluster
+    spec:
+      containers:
+        - name: cicada
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["crawler", "--cluster"]
+          ports:
+            - name: http
+              containerPort: {{ .Values.ports.http }}
+            - name: grpc
+              containerPort: {{ .Values.ports.grpc }}
+            - name: raft
+              containerPort: {{ .Values.ports.raft }}
+          envFrom:
+            - secretRef:
+                name: {{ include "cicada.fullname" . }}-secrets
+          env:
+            - name: CICADA_ROLE
+              value: crawler
+            - name: CICADA_MTLS_ENABLED
+              value: {{ .Values.config.mtlsEnabled | quote }}
+            - name: CICADA_CASBIN_MODEL
+              value: {{ .Values.config.casbinModelPath | quote }}
+            - name: CICADA_CASBIN_POLICY
+              value: {{ .Values.config.casbinPolicyPath | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/cicada
+            - name: certs
+              mountPath: /etc/cicada/certs
+              readOnly: true
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: certs
+          secret:
+            secretName: {{ include "cicada.fullname" . }}-mtls
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 10Gi

@@ -1,0 +1,35 @@
+image:
+  repository: cicada
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicas:
+  cluster: 3
+  api: 2
+  worker: 2
+
+ports:
+  http: 8080
+  grpc: 9090
+  raft: 7000
+
+config:
+  logLevel: info
+  dbSSLMode: require
+  mtlsEnabled: "true"
+  casbinModelPath: /etc/cicada/model.conf
+  casbinPolicyPath: /etc/cicada/policy.csv
+
+ingress:
+  enabled: false
+  className: nginx
+  host: cicada.local
+  tls: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
