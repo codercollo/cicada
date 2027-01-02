@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -11,11 +12,17 @@ import (
 
 	"github.com/codercollo/cicada/internal/adapter"
 	"github.com/codercollo/cicada/internal/adapter/shopa"
+	"github.com/codercollo/cicada/internal/api"
+	"github.com/codercollo/cicada/internal/auth"
+	"github.com/codercollo/cicada/internal/cluster"
 	"github.com/codercollo/cicada/internal/config"
 	"github.com/codercollo/cicada/internal/crawler"
 	"github.com/codercollo/cicada/internal/db"
 	"github.com/codercollo/cicada/internal/fetch"
 	"github.com/codercollo/cicada/internal/frontier"
+	"github.com/codercollo/cicada/internal/telemetry"
+	"github.com/codercollo/cicada/internal/worker"
+	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/rs/zerolog"
 )
@@ -71,6 +78,9 @@ func main() {
 	envPath := flag.String("env", "app.env", "path to env file (optional)")
 	shopID := flag.Int64("shop-id", 1, "shop id to crawl in M1 static mode")
 	epoch := flag.Int64("epoch", 0, "ownership epoch")
+	httpAddr := flag.String("http-addr", ":8080", "HTTP API listen address")
+	clusterAddr := flag.String("cluster-addr", ":9090", "cluster HTTP listen address")
+	tokenKey := flag.String("token-key", "", "32-byte symmetric key for PASETO (or TOKEN_SYMMETRIC_KEY)")
 	flag.Parse()
 
 	log := zerolog.New(os.Stdout).With().Timestamp().Logger()
@@ -96,11 +106,89 @@ func main() {
 	store := db.NewStore(pool)
 	queue := &pgQueue{pool: pool}
 
-	guard := fetch.NewGuard([]string{shopa.Hostname}, cfg.CrawlerMaxURLLen)
+	guard := fetch.NewGuard([]string{shopa.Hostname, "shopa.example"}, cfg.CrawlerMaxURLLen)
 	fetcher := fetch.NewFetcher(guard, cfg.CrawlerUserAgent, cfg.CrawlerConnectTimeout, cfg.CrawlerFetchTimeout, cfg.CrawlerMaxBodyBytes)
 
 	reg := adapter.NewRegistry()
 	_ = reg.Register(shopa.New())
+
+	metrics := telemetry.NewMetrics()
+
+	var httpSrv *http.Server
+	if cfg.Role == "all" || cfg.Role == "api" {
+		key := *tokenKey
+		if key == "" {
+			key = os.Getenv("TOKEN_SYMMETRIC_KEY")
+		}
+		if key == "" {
+			key = "0123456789abcdef0123456789abcdef" // local dev fallback only
+		}
+
+		maker, err := auth.NewTokenMaker(key)
+		if err != nil {
+			log.Fatal().Err(err).Msg("init token maker")
+		}
+
+		distributor := worker.NewRedisTaskDistributor(asynq.RedisClientOpt{Addr: cfg.RedisAddr})
+		service := api.NewPGService(pool, store, maker)
+		apiSrv, err := api.NewServer(maker, distributor, service)
+		if err != nil {
+			log.Fatal().Err(err).Msg("init api server")
+		}
+
+		mux := http.NewServeMux()
+		mux.Handle("/metrics", metrics.Handler())
+		mux.Handle("/", apiSrv.Handler())
+
+		httpSrv = &http.Server{
+			Addr:              *httpAddr,
+			Handler:           mux,
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			log.Info().Str("addr", *httpAddr).Msg("starting http api server")
+			if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error().Err(err).Msg("http api server error")
+			}
+		}()
+	}
+
+	var clusterSrv *http.Server
+	if cfg.Role == "all" || cfg.Role == "cluster" {
+		nodeID := "node-1"
+		if host, err := os.Hostname(); err == nil && host != "" {
+			nodeID = host
+		}
+		fsm := cluster.NewFSM()
+		raftNode := cluster.NewRaftNode(nodeID, fsm)
+		raftNode.Campaign()
+		coord := cluster.NewCoordinator(nodeID, cluster.NewHashRing(128), cluster.NewMembership(), raftNode)
+		coord.JoinNode(nodeID, *clusterAddr, *clusterAddr, time.Now().UTC())
+
+		clusterSrv = &http.Server{
+			Addr:              *clusterAddr,
+			Handler:           cluster.NewServer(coord).Handler(),
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+		go func() {
+			log.Info().Str("addr", *clusterAddr).Str("node_id", nodeID).Msg("starting cluster server")
+			if err := clusterSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+				log.Error().Err(err).Msg("cluster server error")
+			}
+		}()
+	}
+
+	go func() {
+		<-ctx.Done()
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if httpSrv != nil {
+			_ = httpSrv.Shutdown(shutdownCtx)
+		}
+		if clusterSrv != nil {
+			_ = clusterSrv.Shutdown(shutdownCtx)
+		}
+	}()
 
 	selector := frontier.NewSelector(nil)
 	runner := crawler.NewRunner(store, queue, fetcher, reg, selector, crawler.Config{

@@ -32,3 +32,12 @@ compose-up:
 
 compose-down:
 	docker compose down -v
+
+compose-up-fast:
+	docker compose up -d
+
+build-cicada:
+	CGO_ENABLED=0 go build -trimpath -o bin/cicada ./cmd/cicada
+
+test-fast:
+	go test ./internal/api ./internal/auth ./internal/crawler ./internal/db	
