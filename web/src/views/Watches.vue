@@ -50,7 +50,7 @@ onMounted(async () => {
 <template>
   <section>
     <h2>Watches</h2>
-    <p v-if="error" class="error">{{ error }}</p>
+    <p v-if="error" class="error">[ERR: {{ error }}]</p>
 
     <form class="toolbar" @submit.prevent="addWatch">
       <input
@@ -80,7 +80,7 @@ onMounted(async () => {
             </RouterLink>
           </td>
           <td>{{ w.page ? formatMoney(w.page.price_minor, w.page.currency) : '—' }}</td>
-          <td>{{ w.page ? (w.page.in_stock ? 'In stock' : 'Out of stock') : '—' }}</td>
+          <td class="status">{{ w.page ? (w.page.in_stock ? '[IN STOCK]' : '[OUT OF STOCK]') : '[NO DATA]' }}</td>
           <td><button type="button" @click="removeWatch(w.id)">Remove</button></td>
         </tr>
       </tbody>
@@ -92,31 +92,3 @@ onMounted(async () => {
   </section>
 </template>
 
-<style scoped>
-.toolbar {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1.5rem;
-}
-.toolbar input {
-  flex: 1;
-}
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-bottom: 1.5rem;
-}
-th,
-td {
-  text-align: left;
-  padding: 0.5rem;
-  border-bottom: 1px solid #e5e7eb;
-}
-.error {
-  color: #b91c1c;
-}
-.shops {
-  color: #4b5563;
-  font-size: 0.875rem;
-}
-</style>

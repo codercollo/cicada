@@ -52,8 +52,8 @@ onMounted(async () => {
 <template>
   <section>
     <h2>Alerts</h2>
-    <p v-if="error" class="error">{{ error }}</p>
-    <p v-if="statusMsg" class="ok">{{ statusMsg }}</p>
+    <p v-if="error" class="error">[ERR: {{ error }}]</p>
+    <p v-if="statusMsg" class="ok">[OK: {{ statusMsg }}]</p>
 
     <form class="alert-form" @submit.prevent="createAlert">
       <label>
@@ -85,29 +85,9 @@ onMounted(async () => {
     <h3>Recent Alert Events</h3>
     <ul>
       <li v-for="ev in events" :key="ev.id">
-        Alert #{{ ev.alert_id }} — {{ ev.status }} ({{ new Date(ev.created_at).toLocaleString() }})
+        Alert #{{ ev.alert_id }} <span class="status">[{{ ev.status.toUpperCase() }}]</span> ({{ new Date(ev.created_at).toLocaleString() }})
       </li>
     </ul>
   </section>
 </template>
 
-<style scoped>
-.alert-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: end;
-  margin-bottom: 1.5rem;
-}
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.error {
-  color: #b91c1c;
-}
-.ok {
-  color: #15803d;
-}
-</style>

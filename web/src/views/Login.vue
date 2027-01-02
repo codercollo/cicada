@@ -30,6 +30,11 @@ async function submit() {
 
 <template>
   <section class="auth-card">
+    <div class="ascii-frame">
+      <pre class="ascii-mark" aria-label="Cicada web spider"> /\_/\\
+( o.o )
+ > ^ &lt; </pre>
+    </div>
     <h1>Cicada</h1>
     <form @submit.prevent="submit">
       <label>
@@ -46,7 +51,7 @@ async function submit() {
           autocomplete="current-password"
         />
       </label>
-      <p v-if="error" class="error">{{ error }}</p>
+      <p v-if="error" class="error">[ERR: {{ error }}]</p>
       <button type="submit" :disabled="loading">
         {{ loading ? 'Working...' : mode === 'login' ? 'Sign in' : 'Register & sign in' }}
       </button>
@@ -57,25 +62,3 @@ async function submit() {
   </section>
 </template>
 
-<style scoped>
-.auth-card {
-  max-width: 380px;
-  margin: 4rem auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-.error {
-  color: #b91c1c;
-}
-</style>

@@ -17,11 +17,16 @@ function logout() {
 <template>
   <div class="shell">
     <header v-if="route.name !== 'login'" class="topbar">
+      <div class="ascii-frame">
+        <pre class="ascii-mark" aria-label="Cicada web spider"> /\_/\\
+( o.o )
+ > ^ &lt; </pre>
+      </div>
       <nav class="nav">
-        <RouterLink to="/watches">Watches</RouterLink>
-        <RouterLink to="/alerts">Alerts</RouterLink>
+        <RouterLink to="/watches">[WATCHES]</RouterLink>
+        <RouterLink to="/alerts">[ALERTS]</RouterLink>
+        <button v-if="isAuthed" type="button" @click="logout">[SIGN OUT]</button>
       </nav>
-      <button v-if="isAuthed" type="button" @click="logout">Sign out</button>
     </header>
     <main class="content">
       <RouterView />
@@ -29,26 +34,3 @@ function logout() {
   </div>
 </template>
 
-<style scoped>
-.shell {
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1.5rem;
-  border-bottom: 1px solid #e5e7eb;
-  padding-bottom: 0.75rem;
-}
-.nav {
-  display: flex;
-  gap: 1rem;
-}
-</style>
