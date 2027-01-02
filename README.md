@@ -5,7 +5,7 @@
 
 ![Cicada emblem](docs/cicada-wasp.svg)
 
-Cicada is a polite product and category monitor for online shops. It records price and stock changes, evaluates user alerts, and exposes the data through an HTTP API and dashboard.
+Cicada is a distributed web spider and crawler for monitoring product and category pages across online shops. It crawls politely, records price and stock changes, evaluates alerts, and exposes results through an HTTP API and dashboard.
 
 ## Features
 
@@ -19,7 +19,7 @@ Cicada is a polite product and category monitor for online shops. It records pri
 
 ## Architecture
 
-Cicada is a Go application with configurable API, crawler, and worker roles. PostgreSQL stores users, shops, pages, observations, watches, alerts, and crawl state. Redis handles background tasks and email delivery. The Vue dashboard is served by the application.
+Cicada is a distributed Go application with configurable API, crawler, and worker roles. PostgreSQL stores users, shops, pages, observations, watches, alerts, and crawl state. Redis handles background tasks and email delivery. The Vue dashboard is served by the application.
 
 ## Local development
 
